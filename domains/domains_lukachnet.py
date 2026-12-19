@@ -169,7 +169,7 @@ class DomainsLukachNet(Stack):
         function = _cloudfront.Function(
             self, 'function',
             code = _cloudfront.FunctionCode.from_file(
-                file_path = 'redirect/redirect.js'
+                file_path = 'redirect/lukachnet.js'
             ),
             runtime = _cloudfront.FunctionRuntime.JS_2_0
         )

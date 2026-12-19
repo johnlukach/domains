@@ -118,21 +118,51 @@ class DomainsLukachIo(Stack):
     ### DOMAIN VALIDATION ###
 
         _route53.TxtRecord(
-            self, '_github-pages-challenge-jblukach.lukach.io',
+            self, '_gh-johnlukach-o',
             zone = hostzone,
-            record_name = '_github-pages-challenge-jblukach.lukach.io',
+            record_name = '_gh-johnlukach-o',
             values = [
-                '5bce42de4c6d2c8da089f953d00b4f'
+                'ea27109c6a'
             ],
             ttl = Duration.minutes(300)
         )
 
         _route53.TxtRecord(
-            self, '_github-pages-challenge-jblukach.blog.lukach.io',
+            self, '_gh-johnlukach-o.blog',
             zone = hostzone,
-            record_name = '_github-pages-challenge-jblukach.blog.lukach.io',
+            record_name = '_gh-johnlukach-o.blog',
             values = [
-                'c5bc8e16a21199a62497d7a6de5351'
+                '7fc39ad6fd'
+            ],
+            ttl = Duration.minutes(300)
+        )
+
+        _route53.TxtRecord(
+            self, '_gh-johnlukach-o.www',
+            zone = hostzone,
+            record_name = '_gh-johnlukach-o.www',
+            values = [
+                'f440216c79'
+            ],
+            ttl = Duration.minutes(300)
+        )
+
+        _route53.TxtRecord(
+            self, '_github-pages-challenge-johnlukach.lukach.io',
+            zone = hostzone,
+            record_name = '_github-pages-challenge-johnlukach',
+            values = [
+                'ebd4bab388a6f55df1e1472b6d9a7f'
+            ],
+            ttl = Duration.minutes(300)
+        )
+
+        _route53.TxtRecord(
+            self, '_github-pages-challenge-johnlukach.blog.lukach.io',
+            zone = hostzone,
+            record_name = '_github-pages-challenge-johnlukach.blog',
+            values = [
+                'fe71728511e3a7976c5432d833b633'
             ],
             ttl = Duration.minutes(300)
         )
@@ -181,7 +211,7 @@ class DomainsLukachIo(Stack):
         function = _cloudfront.Function(
             self, 'function',
             code = _cloudfront.FunctionCode.from_file(
-                file_path = 'redirect/redirect.js'
+                file_path = 'redirect/lukachio.js'
             ),
             runtime = _cloudfront.FunctionRuntime.JS_2_0
         )
@@ -258,7 +288,7 @@ class DomainsLukachIo(Stack):
             self, 'blog',
             record_name = 'blog.lukach.io',
             zone = hostzone,
-            domain_name = 'jblukach.github.io'
+            domain_name = 'johnlukach.github.io'
         )
 
         cdn = _route53.ARecord(
