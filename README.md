@@ -11,7 +11,7 @@ It provides secure, credential-free deployments, full DNS management, CloudFront
 ### 🔐 GitHub OpenID Connect (OIDC)
 - Secure authentication between GitHub Actions and AWS.
 - Eliminates the need for long-lived IAM access keys.
-- IAM role trust scoped to the `jblukach/domains` repository.
+- IAM role trust scoped to the `johnlukach/domains` repository.
 - Deployment permissions limited to CloudFormation, S3, KMS (via S3), SSM bootstrap parameters, and CDK `PassRole` in `us-east-1`, `us-east-2`, and `us-west-2`.
 
 ---
@@ -170,8 +170,23 @@ To deploy manually:
 
 ```bash
 pip install -r requirements.txt
-cdk deploy --all
+aws codeconnections list-connections \
+  --profile dns \
+  --region us-east-1 \
+  --query "Connections[?ProviderType=='GitHub' && ConnectionStatus=='AVAILABLE'].[ConnectionName,ConnectionArn]" \
+  --output table
+cdk deploy DomainsStack --profile dns \
+  --parameters "DomainsStack:GitHubConnectionArn=<CONNECTION_ARN>"
+cdk deploy --all --profile dns
 ```
+
+`DomainsStack` provisions the `domains` CodeBuild GitHub Actions runner. It uses
+an existing GitHub CodeConnections connection in the DNS account; the
+connection must be available, and its GitHub App must have access to this
+repository and permission to manage webhooks. The connection ARN is stored as
+a CloudFormation parameter for later updates. The workflow runner label is
+`codebuild-domains-${{ github.run_id }}-${{ github.run_attempt }}`, so deploy
+the runner before relying on GitHub Actions deployments.
 
 To diff all stacks with the `dns` profile, use a quoted stack wildcard.
 `cdk diff` and `cdk list` do not accept `--all`:
