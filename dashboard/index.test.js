@@ -177,7 +177,7 @@ function fixture(claimOverrides = {}) {
       const claims = {
         iss: settings.issuer, aud: settings.clientId, token_use: 'id', sub: 'user-1',
         iat: Math.floor(time / 1000), exp: Math.floor(time / 1000) + 900, nonce,
-        email: 'customer@example.com', 'cognito:groups': ['DashboardUsers'], ...claimOverrides,
+        email: 'customer@example.com', 'cognito:groups': ['Dashboard'], ...claimOverrides,
       };
       return { status: 200, body: {
         id_token: signedToken(claims), access_token: `access-${refreshes}`, refresh_token: `refresh-${refreshes}`,
@@ -249,8 +249,10 @@ test('shows consistent signed-out and signed-in pages with account links in the 
   assert.match(page.body, /<main class="content"><h2>Forensic Incident Response<\/h2>/);
   assert.match(page.body, /<div class="topbar"><span>customer@example\.com<\/span><form class="signout-form" method="POST" action="\/logout"><button class="signout" type="submit">Sign out<\/button><\/form><\/div>/);
   for (const body of [signedOut.body, page.body]) {
-    assert.match(body, /<a class="tile" href="https:\/\/blog\.4n6ir\.com">Blog<\/a>/);
-    assert.match(body, /<a class="tile" href="https:\/\/github\.com\/4n6ir">GitHub<\/a>/);
+    assert.doesNotMatch(body, /blog\.4n6ir\.com|>Blog</);
+    assert.match(body, /<a class="tile" href="https:\/\/github\.com\/4n6ir" target="_blank" rel="noopener noreferrer">GitHub<\/a>/);
+    assert.match(body, /<a class="tile" href="https:\/\/github\.com\/sponsors\/4n6ir" target="_blank" rel="noopener noreferrer">Sponsor<\/a>/);
+    assert.match(body, /\.tiles\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:15px;/);
   }
   assert.match(page.body, /<section class="applications" aria-labelledby="applications-heading"><h3 id="applications-heading">Applications<\/h3><p>No applications available\.<\/p><\/section>/);
   assert.ok(page.body.indexOf('aria-label="Public resources"') < page.body.indexOf('<section class="applications"'));
@@ -260,8 +262,37 @@ test('shows consistent signed-out and signed-in pages with account links in the 
   assert.equal((await f.handler(request('/', 'www.4n6ir.com', wwwSession))).status, '200');
 });
 
-test('requires DashboardUsers at sign-in and on every request, including refresh', async () => {
-  for (const groups of [undefined, [], ['OtherUsers'], 'DashboardUsers']) {
+test('shows application tiles only for their respective groups', async () => {
+  for (const [groups, agent, beta] of [
+    [['Dashboard'], false, false],
+    [['Dashboard', 'Agent'], true, false],
+    [['Dashboard', 'Beta'], false, true],
+    [['Dashboard', 'Agent', 'Beta'], true, true],
+  ]) {
+    const f = fixture({ 'cognito:groups': groups });
+    const signedOut = await f.handler(request());
+    assert.doesNotMatch(signedOut.body, /https:\/\/(agent|beta)\.4n6ir\.com/);
+    const page = await f.handler(request('/', '4n6ir.com', await f.login()));
+    assert.equal(page.status, '200');
+    assert.equal(page.body.includes('<a class="tile" href="https://agent.4n6ir.com" target="_blank" rel="noopener noreferrer">4n6ir Agent</a>'), agent);
+    assert.equal(page.body.includes('<a class="tile" href="https://beta.4n6ir.com" target="_blank" rel="noopener noreferrer">4n6ir Beta</a>'), beta);
+    assert.equal(page.body.includes('No applications available.'), !agent && !beta);
+  }
+});
+
+test('updates application tiles after refreshed group claims change', async () => {
+  const f = fixture({ 'cognito:groups': ['Dashboard', 'Agent', 'Beta'] });
+  const session = await f.login();
+  f.setClaims({ 'cognito:groups': ['Dashboard', 'Beta'] });
+  f.advance(901000);
+  const page = await f.handler(request('/', '4n6ir.com', session));
+  assert.equal(page.status, '200');
+  assert.doesNotMatch(page.body, /https:\/\/agent\.4n6ir\.com/);
+  assert.match(page.body, /href="https:\/\/beta\.4n6ir\.com" target="_blank" rel="noopener noreferrer">4n6ir Beta<\/a>/);
+});
+
+test('requires Dashboard at sign-in and on every request, including refresh', async () => {
+  for (const groups of [undefined, [], ['OtherUsers'], ['DashboardUsers'], 'Dashboard']) {
     const f = fixture({ 'cognito:groups': groups });
     const start = await f.handler(request('/login'));
     const state = f.prepare(start).searchParams.get('state');
@@ -270,8 +301,8 @@ test('requires DashboardUsers at sign-in and on every request, including refresh
     assert.match(callback.body, /does not have access/);
     assert.match(callback.body, /<div class="topbar"><form class="signout-form" method="POST" action="\/logout"><button class="signout" type="submit">Sign out<\/button><\/form><\/div>/);
     assert.equal(callback.headers['referrer-policy'][0].value, 'same-origin');
-    assert.match(callback.body, /href="https:\/\/blog\.4n6ir\.com">Blog<\/a>/);
-    assert.match(callback.body, /href="https:\/\/github\.com\/4n6ir">GitHub<\/a>/);
+    assert.doesNotMatch(callback.body, /blog\.4n6ir\.com|>Blog</);
+    assert.match(callback.body, /href="https:\/\/github\.com\/4n6ir" target="_blank" rel="noopener noreferrer">GitHub<\/a>/);
     assert.doesNotMatch(callback.body, /<section class="applications"/);
     assert.ok(!cookies(callback).some(value => value.startsWith('__Host-id=')));
   }
@@ -445,7 +476,7 @@ test('requires a live access token for the same user and fails closed when the c
   assert.match((await f.handler(request('/', '4n6ir.com', [id, '__Host-access=unknown']))).body, signedOut);
   const otherUser = signedToken({
     iss: settings.issuer, aud: settings.clientId, token_use: 'id', sub: 'user-2',
-    iat: 1700000000, exp: 1700000900, email: 'other@example.com', 'cognito:groups': ['DashboardUsers'],
+    iat: 1700000000, exp: 1700000900, email: 'other@example.com', 'cognito:groups': ['Dashboard'],
   });
   assert.match((await f.handler(request('/', '4n6ir.com', [`__Host-id=${otherUser}`, access]))).body, signedOut);
   f.failUserInfo(500);

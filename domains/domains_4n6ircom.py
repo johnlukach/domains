@@ -129,41 +129,11 @@ class Domains4n6irCom(Stack):
         )
 
         _route53.TxtRecord(
-            self, '_gh-4n6ir-o.blog.4n6ir.com',
-            zone = hostzone,
-            record_name = '_gh-4n6ir-o.blog.4n6ir.com',
-            values = [
-                '574ce20909'
-            ],
-            ttl = Duration.minutes(300)
-        )
-
-        _route53.TxtRecord(
             self, '_gh-4n6ir-o.www.4n6ir.com',
             zone = hostzone,
             record_name = '_gh-4n6ir-o.www.4n6ir.com',
             values = [
                 '01b114cf2c'
-            ],
-            ttl = Duration.minutes(300)
-        )
-
-        _route53.TxtRecord(
-            self, '_github-pages-challenge-4n6ir.4n6ir.com',
-            zone = hostzone,
-            record_name = '_github-pages-challenge-4n6ir.4n6ir.com',
-            values = [
-                'fd49e53cffb0a8619b20d8fd87b9a5'
-            ],
-            ttl = Duration.minutes(300)
-        )
-
-        _route53.TxtRecord(
-            self, '_github-pages-challenge-4n6ir.blog.4n6ir.com',
-            zone = hostzone,
-            record_name = '_github-pages-challenge-4n6ir.blog.4n6ir.com',
-            values = [
-                '5e77be526dd66584baa314d780aa2b'
             ],
             ttl = Duration.minutes(300)
         )
@@ -337,13 +307,6 @@ class Domains4n6irCom(Stack):
             zone = hostzone,
             record_name = '4n6ir.com',
             target = _route53.RecordTarget.from_alias(_targets.CloudFrontTarget(distribution))
-        )
-
-        blog = _route53.CnameRecord(
-            self, 'blog',
-            record_name = 'blog.4n6ir.com',
-            zone = hostzone,
-            domain_name = '4n6ir.github.io'
         )
 
         cdn = _route53.ARecord(

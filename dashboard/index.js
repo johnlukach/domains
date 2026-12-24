@@ -307,7 +307,7 @@ a{color:#267cb9;text-decoration:none}a:hover,a:focus{color:#069;text-decoration:
 .brand img{display:block;width:270px;max-width:100%}
 h2{color:#393939;font-size:21px;line-height:1.1;margin:0 0 20px}
 p{margin:0 0 20px}.content{padding-bottom:50px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:15px;margin-bottom:30px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-bottom:30px}
 .tile{display:flex;align-items:center;justify-content:center;min-height:86px;padding:20px;border:1px solid #d5e0e7;border-radius:8px;background:#f8fafb;color:#267cb9;font-size:16px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.06);transition:background .15s,border-color .15s,box-shadow .15s}
 .tile:hover,.tile:focus-visible{border-color:#267cb9;background:#eef5f9;box-shadow:0 4px 10px rgba(0,0,0,.1);text-decoration:none}
 .tile:focus-visible{outline:2px solid #267cb9;outline-offset:3px}
@@ -320,7 +320,7 @@ footer{position:fixed;bottom:50px;width:270px}
 <div class="layout"><header class="brand"><img src="https://cdn.4n6ir.com/uglygreen.png" alt="4n6ir logo"></header>
 <main class="content"><h2>Forensic Incident Response</h2>
 <section aria-label="Public resources">
-<div class="tiles"><a class="tile" href="https://blog.4n6ir.com">Blog</a><a class="tile" href="https://github.com/4n6ir">GitHub</a></div></section>
+<div class="tiles"><a class="tile" href="https://github.com/4n6ir" target="_blank" rel="noopener noreferrer">GitHub</a><a class="tile" href="https://github.com/sponsors/4n6ir" target="_blank" rel="noopener noreferrer">Sponsor</a></div></section>
 ${content}</main></div><footer><p>&copy; ${new Date(now()).getUTCFullYear()} 4n6ir.com</p></footer>
 </div></body></html>`;
   }
@@ -332,7 +332,18 @@ ${content}</main></div><footer><p>&copy; ${new Date(now()).getUTCFullYear()} 4n6
   }
 
   function authorized(claims) {
-    return Array.isArray(claims['cognito:groups']) && claims['cognito:groups'].includes('DashboardUsers');
+    return Array.isArray(claims['cognito:groups']) && claims['cognito:groups'].includes('Dashboard');
+  }
+
+  function applications(claims) {
+    const groups = claims['cognito:groups'];
+    const tiles = [
+      ['Agent', 'https://agent.4n6ir.com', '4n6ir Agent'],
+      ['Beta', 'https://beta.4n6ir.com', '4n6ir Beta'],
+    ].filter(([group]) => groups.includes(group))
+      .map(([, url, label]) => `<a class="tile" href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`)
+      .join('');
+    return `<section class="applications" aria-labelledby="applications-heading"><h3 id="applications-heading">Applications</h3>${tiles ? `<div class="tiles">${tiles}</div>` : '<p>No applications available.</p>'}</section>`;
   }
 
   function accessDenied() {
@@ -476,7 +487,7 @@ ${content}</main></div><footer><p>&copy; ${new Date(now()).getUTCFullYear()} 4n6
         return response(403, page('Forensic Incident Response', '<p>Your account email is unavailable. Contact your administrator.</p>', '<form class="signout-form" method="POST" action="/logout"><button class="signout" type="submit">Sign out</button></form>'), null, updatedCookies);
       }
       if (request.uri !== '/') return response(404, 'Not found', null, updatedCookies);
-      return response(200, page('Forensic Incident Response', '<section class="applications" aria-labelledby="applications-heading"><h3 id="applications-heading">Applications</h3><p>No applications available.</p></section>', `<span>${escapeHtml(claims.email)}</span><form class="signout-form" method="POST" action="/logout"><button class="signout" type="submit">Sign out</button></form>`), null, updatedCookies);
+      return response(200, page('Forensic Incident Response', applications(claims), `<span>${escapeHtml(claims.email)}</span><form class="signout-form" method="POST" action="/logout"><button class="signout" type="submit">Sign out</button></form>`), null, updatedCookies);
     } catch (error) {
       console.error('Dashboard authentication error:', error.name);
       return response(503, 'Authentication service unavailable');
