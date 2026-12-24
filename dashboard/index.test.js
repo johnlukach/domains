@@ -250,6 +250,7 @@ test('shows consistent signed-out and signed-in pages with account links in the 
   assert.match(page.body, /<div class="topbar"><span>customer@example\.com<\/span><form class="signout-form" method="POST" action="\/logout"><button class="signout" type="submit">Sign out<\/button><\/form><\/div>/);
   for (const body of [signedOut.body, page.body]) {
     assert.doesNotMatch(body, /blog\.4n6ir\.com|>Blog</);
+    assert.match(body, /<link rel="icon" href="https:\/\/cdn\.4n6ir\.com\/favicon\.ico" type="image\/x-icon">/);
     assert.match(body, /<a class="tile" href="https:\/\/github\.com\/4n6ir" target="_blank" rel="noopener noreferrer">GitHub<\/a>/);
     assert.match(body, /<a class="tile" href="https:\/\/github\.com\/sponsors\/4n6ir" target="_blank" rel="noopener noreferrer">Sponsor<\/a>/);
     assert.match(body, /\.tiles\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:15px;/);

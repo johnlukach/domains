@@ -296,25 +296,27 @@ function createHandler({ configuration, http, now = () => Date.now() }) {
     return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} | 4n6ir.com</title>
+<link rel="icon" href="https://cdn.4n6ir.com/favicon.ico" type="image/x-icon">
 <style>
 *{box-sizing:border-box}body{margin:0;padding:50px;background:#fff;color:#727272;font:14px/1.5 "Noto Sans","Helvetica Neue",Helvetica,Arial,sans-serif}
 a{color:#267cb9;text-decoration:none}a:hover,a:focus{color:#069;text-decoration:underline}
 .signout{border:0;padding:0;background:none;color:#267cb9;font:inherit;cursor:pointer}.signout:hover,.signout:focus-visible{color:#069;text-decoration:underline}
 .signout-form{display:inline}
-.wrapper{max-width:860px;margin:0 auto}
+.wrapper{display:flex;flex-direction:column;max-width:860px;min-height:calc(100vh - 100px);margin:0 auto}
 .topbar{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:20px;min-height:32px;margin-bottom:20px;overflow-wrap:anywhere}
 .layout{display:grid;grid-template-columns:270px minmax(0,500px);justify-content:space-between;gap:40px}
 .brand img{display:block;width:270px;max-width:100%}
 h2{color:#393939;font-size:21px;line-height:1.1;margin:0 0 20px}
 p{margin:0 0 20px}.content{padding-bottom:50px}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-bottom:30px}
-.tile{display:flex;align-items:center;justify-content:center;min-height:86px;padding:20px;border:1px solid #d5e0e7;border-radius:8px;background:#f8fafb;color:#267cb9;font-size:16px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.06);transition:background .15s,border-color .15s,box-shadow .15s}
+.tile{display:flex;align-items:center;justify-content:center;min-height:86px;padding:20px;border:1px solid #d5e0e7;border-radius:8px;background:#f8fafb;color:#267cb9;font-size:16px;font-weight:700;text-align:center;overflow-wrap:anywhere;box-shadow:0 2px 6px rgba(0,0,0,.06);transition:background .15s,border-color .15s,box-shadow .15s}
 .tile:hover,.tile:focus-visible{border-color:#267cb9;background:#eef5f9;box-shadow:0 4px 10px rgba(0,0,0,.1);text-decoration:none}
 .tile:focus-visible{outline:2px solid #267cb9;outline-offset:3px}
 .applications h3{color:#393939;font-size:16px;margin:0 0 15px}
-footer{position:fixed;bottom:50px;width:270px}
-@media(max-width:960px){.layout{grid-template-columns:1fr;gap:20px}.content{border:1px solid #e5e5e5;border-width:1px 0;padding:20px 0;margin-bottom:20px}footer{position:static;width:auto}}
-@media(max-width:480px){body{padding:15px}.topbar{gap:10px}}
+footer{margin-top:auto}
+@media(max-width:960px){.layout{grid-template-columns:1fr;gap:20px}.content{border:1px solid #e5e5e5;border-width:1px 0;padding:20px 0;margin-bottom:20px}}
+@media(max-width:480px){body{padding:15px}.wrapper{min-height:calc(100vh - 30px)}.topbar{gap:10px}.brand img{margin:0 auto}}
+@media(max-width:320px){.tiles{grid-template-columns:1fr}}
 </style></head><body><div class="wrapper">
 <div class="topbar">${account}</div>
 <div class="layout"><header class="brand"><img src="https://cdn.4n6ir.com/uglygreen.png" alt="4n6ir logo"></header>
