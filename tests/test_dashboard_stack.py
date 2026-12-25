@@ -34,8 +34,12 @@ class DashboardStackTest(unittest.TestCase):
         })
         template.has_resource_properties('AWS::Lambda::Function', {
             'Handler': 'index.handler',
-            'Runtime': 'nodejs22.x',
+            'Runtime': 'nodejs26.x',
             'Environment': Match.absent(),
+        })
+        template.has_resource('AWS::Lambda::Version', {
+            'DeletionPolicy': 'Retain',
+            'UpdateReplacePolicy': 'Retain',
         })
         policies = template.find_resources('AWS::IAM::Policy')
         policy_text = str(policies)

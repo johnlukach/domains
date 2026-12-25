@@ -159,6 +159,18 @@ hostnames, regional Cognito failover, access to the cross-account secret, and
 edge errors and logs. Synthesis and unit tests do not verify live AWS access.
 Run the local edge tests with `node --test dashboard/index.test.js`.
 
+The dashboard Lambda uses Node.js 26. Published versions are retained when
+replaced, so CloudFormation does not wait while trying to delete replicated
+Lambda@Edge versions. Delete unused versions manually after CloudFront has
+finished removing their replicas.
+
+If the currently deployed `AWS::Lambda::Version` predates the retention
+setting, first update the existing `Domains4n6irCom` CloudFormation template
+separately: add `DeletionPolicy: Retain` and `UpdateReplacePolicy: Retain` to
+that resource without changing its logical ID or other resources, and wait for
+the update to complete. Otherwise CloudFormation will still attempt to delete
+that version when a new one is deployed.
+
 To deploy manually:
 
 ```bash

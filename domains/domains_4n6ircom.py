@@ -239,10 +239,13 @@ class Domains4n6irCom(Stack):
             ))
         dashboard_edge = _lambda.Function(
             self, 'dashboard-edge',
-            runtime = _lambda.Runtime.NODEJS_22_X,
+            runtime = _lambda.Runtime.NODEJS_26_X,
             handler = 'index.handler',
             code = _lambda.Code.from_asset('dashboard', exclude = ['*.test.js']),
             role = edge_role,
+            current_version_options = _lambda.VersionOptions(
+                removal_policy = RemovalPolicy.RETAIN
+            ),
             timeout = Duration.seconds(20),
             memory_size = 256
         )
