@@ -40,6 +40,7 @@ It provides secure, credential-free deployments, full DNS management, CloudFront
 ### 🌎 CloudFront CDN & Functions
 - CloudFront distributions serving every domain over **IPv4** and **IPv6** with **HTTP/2 + HTTP/3** and a **TLS 1.3** minimum security policy.
 - `4n6ir.com` / `www.4n6ir.com` use Lambda@Edge and Cognito Managed Login at `auth.4n6ir.com` for a customer dashboard restricted to the `Dashboard` group.
+- `ioc.4n6ir.com` uses a separate uncached CloudFront distribution, DNS-validated certificate, and Lambda origin access control. The application must authenticate users and enforce the `Indicators` group itself; see the cross-account setup below.
 - CloudFront Functions for lightweight permanent (HTTP 301) redirects:
   - `lostmedium.com` / `www.lostmedium.com` → `https://github.com/lostmedium`
   - `lukach.io`, `lukach.net`, and `www` variants → `https://github.com/jblukach`
@@ -135,11 +136,13 @@ The two hostnames have separate local sessions; signing out on one does not
 revoke the other's refresh token.
 Cognito grants `Dashboard` and `Agent` to confirmed self-registrations;
 `Beta` is granted individually by an administrator. The dashboard shows the
-Agent and Beta tiles only when the verified ID token includes the corresponding
-group, and shows an empty applications message when neither is present. Each
+Agent, Beta, and Indicator R&D tiles only when the verified ID token includes
+the corresponding `Agent`, `Beta`, or `Indicators` group, and shows an empty
+applications message when none is present. Each
 destination must independently authenticate users and enforce its own group
 membership; hiding a tile is not access control. The dashboard does not use or
-expose the Agent or Beta client credentials.
+expose the Agent, Beta, or Indicator client credentials. The Indicator
+application is responsible for configuring its `Indicator` Cognito client.
 
 The `auth.4n6ir.com` Managed Login domain already routes to the Cognito
 replica based on the health check configured by the Cognito repository. Keep
@@ -170,6 +173,41 @@ separately: add `DeletionPolicy: Retain` and `UpdateReplacePolicy: Retain` to
 that resource without changing its logical ID or other resources, and wait for
 the update to complete. Otherwise CloudFormation will still attempt to delete
 that version when a new one is deployed.
+
+### Indicator origin access
+
+The IOC hostname uses Route 53 A and AAAA aliases to CloudFront. An existing
+`ioc.4n6ir.com` CNAME cannot coexist with those records. Before deploying,
+check who manages the CNAME and coordinate its removal: if CloudFormation
+manages it, first deploy a version of that stack without the CNAME; otherwise,
+remove it through its current owner. Then deploy these aliases. DNS service
+may be interrupted during the cutover, and cached CNAME answers may persist
+until their TTL expires.
+
+The IOC distribution signs requests to the Lambda function URL using CloudFront
+origin access control (OAC). Its configured origin response timeout is 120
+seconds. The Lambda's own timeout also needs to allow the
+intended execution time. Its cache and error caching are disabled. Cookies,
+query strings, and viewer headers other than `Host` are forwarded, but OAC
+replaces the viewer's `Authorization` header with its own signature.
+
+The Lambda account must grant the CloudFront service principal
+`cloudfront.amazonaws.com` both `lambda:InvokeFunctionUrl` and
+`lambda:InvokeFunction`, scoped by `AWS:SourceArn` to the distribution ARN
+in the `IocDistributionArn` stack output. Then set the function URL's auth
+type to `AWS_IAM` and remove any unnecessary direct-invocation permissions.
+Until the Lambda account makes these changes, the URL is not protected by OAC
+and may remain publicly accessible. Coordinate the deployment and policy
+changes: requests may fail until both accounts are configured.
+
+OAC does not authenticate application users. The Indicator application must
+enforce Cognito and `Indicators` membership. It cannot rely on the viewer's
+`Authorization` header surviving OAC; use a cookie or another header instead.
+For POST and PUT, clients must send the SHA-256 hash of the request body in
+`x-amz-content-sha256`, as required by
+[CloudFront's Lambda OAC integration](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-lambda.html).
+After deployment, verify login, application requests, and that unauthenticated
+direct requests to the Lambda URL are denied.
 
 To deploy manually:
 

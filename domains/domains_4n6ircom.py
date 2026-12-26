@@ -1,4 +1,5 @@
 from aws_cdk import (
+    CfnOutput,
     Duration,
     RemovalPolicy,
     Stack,
@@ -155,6 +156,12 @@ class Domains4n6irCom(Stack):
             validation = _acm.CertificateValidation.from_dns(hostzone)
         )
 
+        iocacm = _acm.Certificate(
+            self, 'iocacm',
+            domain_name = 'ioc.4n6ir.com',
+            validation = _acm.CertificateValidation.from_dns(hostzone)
+        )
+
     ### S3 BUCKET ###
 
         bucket = _s3.Bucket(
@@ -303,6 +310,45 @@ class Domains4n6irCom(Stack):
             certificate = cdnacm
         )
 
+        iocoac = _cloudfront.CfnOriginAccessControl(
+            self, 'iocoac',
+            origin_access_control_config = _cloudfront.CfnOriginAccessControl.OriginAccessControlConfigProperty(
+                name = 'ioc-4n6ir-com',
+                origin_access_control_origin_type = 'lambda',
+                signing_behavior = 'always',
+                signing_protocol = 'sigv4'
+            )
+        )
+
+        iocdistribution = _cloudfront.Distribution(
+            self, 'iocdistribution',
+            comment = 'ioc.4n6ir.com',
+            default_behavior = _cloudfront.BehaviorOptions(
+                origin = _origins.HttpOrigin(
+                    'jesygjom2hjbxtjt5qpff2ulqi0leijf.lambda-url.us-east-2.on.aws',
+                    protocol_policy = _cloudfront.OriginProtocolPolicy.HTTPS_ONLY,
+                    read_timeout = Duration.seconds(120),
+                    origin_access_control_id = iocoac.attr_id
+                ),
+                viewer_protocol_policy = _cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+                cache_policy = _cloudfront.CachePolicy.CACHING_DISABLED,
+                origin_request_policy = _cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+                allowed_methods = _cloudfront.AllowedMethods.ALLOW_ALL
+            ),
+            domain_names = ['ioc.4n6ir.com'],
+            error_responses = [
+                _cloudfront.ErrorResponse(http_status = status, ttl = Duration.seconds(0))
+                for status in [400, 403, 404, 405, 414, 416, 500, 501, 502, 503, 504]
+            ],
+            minimum_protocol_version = _cloudfront.SecurityPolicyProtocol.TLS_V1_3_2025,
+            price_class = _cloudfront.PriceClass.PRICE_CLASS_ALL,
+            http_version = _cloudfront.HttpVersion.HTTP2_AND_3,
+            enable_ipv6 = True,
+            certificate = iocacm
+        )
+
+        CfnOutput(self, 'IocDistributionArn', value = iocdistribution.distribution_arn)
+
     ### WEBSITE RECORDS ###
 
         alias = _route53.ARecord(
@@ -317,6 +363,13 @@ class Domains4n6irCom(Stack):
             zone = hostzone,
             record_name = 'cdn.4n6ir.com',
             target = _route53.RecordTarget.from_alias(_targets.CloudFrontTarget(cdndistribution))
+        )
+
+        ioc = _route53.ARecord(
+            self, 'ioc',
+            zone = hostzone,
+            record_name = 'ioc.4n6ir.com',
+            target = _route53.RecordTarget.from_alias(_targets.CloudFrontTarget(iocdistribution))
         )
 
         www = _route53.ARecord(
@@ -338,6 +391,13 @@ class Domains4n6irCom(Stack):
             zone = hostzone,
             record_name = 'cdn.4n6ir.com',
             target = _route53.RecordTarget.from_alias(_targets.CloudFrontTarget(cdndistribution))
+        )
+
+        iocaaa = _route53.AaaaRecord(
+            self, 'iocaaa',
+            zone = hostzone,
+            record_name = 'ioc.4n6ir.com',
+            target = _route53.RecordTarget.from_alias(_targets.CloudFrontTarget(iocdistribution))
         )
 
         wwwaaa = _route53.AaaaRecord(

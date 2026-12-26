@@ -342,6 +342,7 @@ ${content}</main></div><footer><p>&copy; ${new Date(now()).getUTCFullYear()} 4n6
     const tiles = [
       ['Agent', 'https://agent.4n6ir.com', '4n6ir Agent'],
       ['Beta', 'https://beta.4n6ir.com', '4n6ir Beta'],
+      ['Indicators', 'https://ioc.4n6ir.com', 'Indicator R&D'],
     ].filter(([group]) => groups.includes(group))
       .map(([, url, label]) => `<a class="tile" href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`)
       .join('');

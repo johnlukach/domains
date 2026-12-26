@@ -264,31 +264,34 @@ test('shows consistent signed-out and signed-in pages with account links in the 
 });
 
 test('shows application tiles only for their respective groups', async () => {
-  for (const [groups, agent, beta] of [
-    [['Dashboard'], false, false],
-    [['Dashboard', 'Agent'], true, false],
-    [['Dashboard', 'Beta'], false, true],
-    [['Dashboard', 'Agent', 'Beta'], true, true],
+  for (const [groups, agent, beta, indicator] of [
+    [['Dashboard'], false, false, false],
+    [['Dashboard', 'Agent'], true, false, false],
+    [['Dashboard', 'Beta'], false, true, false],
+    [['Dashboard', 'Indicators'], false, false, true],
+    [['Dashboard', 'Agent', 'Beta', 'Indicators'], true, true, true],
   ]) {
     const f = fixture({ 'cognito:groups': groups });
     const signedOut = await f.handler(request());
-    assert.doesNotMatch(signedOut.body, /https:\/\/(agent|beta)\.4n6ir\.com/);
+    assert.doesNotMatch(signedOut.body, /https:\/\/(agent|beta|ioc)\.4n6ir\.com/);
     const page = await f.handler(request('/', '4n6ir.com', await f.login()));
     assert.equal(page.status, '200');
     assert.equal(page.body.includes('<a class="tile" href="https://agent.4n6ir.com" target="_blank" rel="noopener noreferrer">4n6ir Agent</a>'), agent);
     assert.equal(page.body.includes('<a class="tile" href="https://beta.4n6ir.com" target="_blank" rel="noopener noreferrer">4n6ir Beta</a>'), beta);
-    assert.equal(page.body.includes('No applications available.'), !agent && !beta);
+    assert.equal(page.body.includes('<a class="tile" href="https://ioc.4n6ir.com" target="_blank" rel="noopener noreferrer">Indicator R&D</a>'), indicator);
+    assert.equal(page.body.includes('No applications available.'), !agent && !beta && !indicator);
   }
 });
 
 test('updates application tiles after refreshed group claims change', async () => {
-  const f = fixture({ 'cognito:groups': ['Dashboard', 'Agent', 'Beta'] });
+  const f = fixture({ 'cognito:groups': ['Dashboard', 'Agent', 'Beta', 'Indicators'] });
   const session = await f.login();
   f.setClaims({ 'cognito:groups': ['Dashboard', 'Beta'] });
   f.advance(901000);
   const page = await f.handler(request('/', '4n6ir.com', session));
   assert.equal(page.status, '200');
   assert.doesNotMatch(page.body, /https:\/\/agent\.4n6ir\.com/);
+  assert.doesNotMatch(page.body, /https:\/\/ioc\.4n6ir\.com/);
   assert.match(page.body, /href="https:\/\/beta\.4n6ir\.com" target="_blank" rel="noopener noreferrer">4n6ir Beta<\/a>/);
 });
 

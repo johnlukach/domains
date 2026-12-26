@@ -10,6 +10,66 @@ from domains.domains_4n6ircom import Domains4n6irCom
 
 
 class DashboardStackTest(unittest.TestCase):
+    def test_indicator_distribution_forwards_uncached_requests_to_lambda_url(self):
+        app = App()
+        stack = Domains4n6irCom(
+            app, 'Test', env=Environment(account='123456789012', region='us-east-1')
+        )
+        template = Template.from_stack(stack)
+        distributions = template.find_resources('AWS::CloudFront::Distribution', {
+            'Properties': {
+                'DistributionConfig': Match.object_like({'Aliases': ['ioc.4n6ir.com']}),
+            },
+        })
+        self.assertEqual(len(distributions), 1)
+        distribution_id, distribution = next(iter(distributions.items()))
+        config = distribution['Properties']['DistributionConfig']
+        self.assertEqual(config['Origins'][0]['DomainName'],
+                         'jesygjom2hjbxtjt5qpff2ulqi0leijf.lambda-url.us-east-2.on.aws')
+        self.assertEqual(config['Origins'][0]['CustomOriginConfig']['OriginProtocolPolicy'], 'https-only')
+        self.assertEqual(config['Origins'][0]['CustomOriginConfig']['OriginReadTimeout'], 120)
+        controls = template.find_resources('AWS::CloudFront::OriginAccessControl', {
+            'Properties': {'OriginAccessControlConfig': Match.object_like({
+                'OriginAccessControlOriginType': 'lambda',
+                'SigningBehavior': 'always',
+                'SigningProtocol': 'sigv4',
+            })},
+        })
+        self.assertEqual(len(controls), 1)
+        control_id = next(iter(controls))
+        self.assertEqual(config['Origins'][0]['OriginAccessControlId'],
+                         {'Fn::GetAtt': [control_id, 'Id']})
+        behavior = config['DefaultCacheBehavior']
+        self.assertEqual(behavior['CachePolicyId'], '4135ea2d-6df8-44a3-9df3-4b5a84be39ad')
+        self.assertEqual(behavior['OriginRequestPolicyId'], 'b689b0a8-53d0-40ab-baf2-68738e2966ac')
+        self.assertEqual(behavior['ViewerProtocolPolicy'], 'redirect-to-https')
+        self.assertEqual(behavior['AllowedMethods'],
+                         ['GET', 'HEAD', 'OPTIONS', 'PUT', 'PATCH', 'POST', 'DELETE'])
+        self.assertTrue(config['IPV6Enabled'])
+        self.assertEqual({error['ErrorCode'] for error in config['CustomErrorResponses']},
+                         {400, 403, 404, 405, 414, 416, 500, 501, 502, 503, 504})
+        self.assertTrue(all(error['ErrorCachingMinTTL'] == 0
+                            for error in config['CustomErrorResponses']))
+        template.has_resource_properties('AWS::CertificateManager::Certificate', {
+            'DomainName': 'ioc.4n6ir.com',
+            'ValidationMethod': 'DNS',
+        })
+        for record_type in ['A', 'AAAA']:
+            template.has_resource_properties('AWS::Route53::RecordSet', {
+                'Name': 'ioc.4n6ir.com.',
+                'Type': record_type,
+                'AliasTarget': {
+                    'DNSName': {'Fn::GetAtt': [distribution_id, 'DomainName']},
+                    'HostedZoneId': Match.any_value(),
+                },
+            })
+        self.assertEqual(template.find_resources('AWS::Route53::RecordSet', {
+            'Properties': Match.object_like({'Name': 'ioc.4n6ir.com.', 'Type': 'CNAME'}),
+        }), {})
+        template.has_output('IocDistributionArn', {
+            'Value': Match.any_value(),
+        })
+
     def test_dashboard_uses_uncached_viewer_request_lambda(self):
         app = App()
         stack = Domains4n6irCom(
