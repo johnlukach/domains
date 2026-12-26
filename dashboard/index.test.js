@@ -268,8 +268,9 @@ test('shows application tiles only for their respective groups', async () => {
     [['Dashboard'], false, false, false],
     [['Dashboard', 'Agent'], true, false, false],
     [['Dashboard', 'Beta'], false, true, false],
-    [['Dashboard', 'Indicators'], false, false, true],
-    [['Dashboard', 'Agent', 'Beta', 'Indicators'], true, true, true],
+    [['Dashboard', 'Indicators'], false, false, false],
+    [['Dashboard', 'Indicator'], false, false, true],
+    [['Dashboard', 'Agent', 'Beta', 'Indicator'], true, true, true],
   ]) {
     const f = fixture({ 'cognito:groups': groups });
     const signedOut = await f.handler(request());
@@ -284,7 +285,7 @@ test('shows application tiles only for their respective groups', async () => {
 });
 
 test('updates application tiles after refreshed group claims change', async () => {
-  const f = fixture({ 'cognito:groups': ['Dashboard', 'Agent', 'Beta', 'Indicators'] });
+  const f = fixture({ 'cognito:groups': ['Dashboard', 'Agent', 'Beta', 'Indicator'] });
   const session = await f.login();
   f.setClaims({ 'cognito:groups': ['Dashboard', 'Beta'] });
   f.advance(901000);
