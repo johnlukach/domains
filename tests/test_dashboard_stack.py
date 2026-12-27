@@ -25,7 +25,7 @@ class DashboardStackTest(unittest.TestCase):
         distribution_id, distribution = next(iter(distributions.items()))
         config = distribution['Properties']['DistributionConfig']
         self.assertEqual(config['Origins'][0]['DomainName'],
-                         'jesygjom2hjbxtjt5qpff2ulqi0leijf.lambda-url.us-east-2.on.aws')
+                         'qc4i24rllovi3tbzavosjmv2ku0idwzj.lambda-url.us-east-2.on.aws')
         self.assertEqual(config['Origins'][0]['CustomOriginConfig']['OriginProtocolPolicy'], 'https-only')
         self.assertEqual(config['Origins'][0]['CustomOriginConfig']['OriginReadTimeout'], 120)
         controls = template.find_resources('AWS::CloudFront::OriginAccessControl', {
