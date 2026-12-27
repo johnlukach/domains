@@ -325,7 +325,7 @@ class Domains4n6irCom(Stack):
             comment = 'ioc.4n6ir.com',
             default_behavior = _cloudfront.BehaviorOptions(
                 origin = _origins.HttpOrigin(
-                    'jesygjom2hjbxtjt5qpff2ulqi0leijf.lambda-url.us-east-2.on.aws',
+                    'qc4i24rllovi3tbzavosjmv2ku0idwzj.lambda-url.us-east-2.on.aws',
                     protocol_policy = _cloudfront.OriginProtocolPolicy.HTTPS_ONLY,
                     read_timeout = Duration.seconds(120),
                     origin_access_control_id = iocoac.attr_id
