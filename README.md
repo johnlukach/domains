@@ -26,7 +26,7 @@ It provides secure, credential-free deployments, full DNS management, CloudFront
   - **DKIM** (cryptographic signing, including SES DKIM for the notify account in `us-east-1`, `us-east-2`, and `us-west-2`)
   - **DMARC** (domain-level email security policy)
   - **NS** (delegated subdomains: `osint.4n6ir.com` and `api.lukach.io`)
-  - **TXT** (GitHub organization domain validation)
+  - **TXT** (SES identity verification and GitHub organization domain validation)
 
 ---
 

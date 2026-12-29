@@ -130,6 +130,18 @@ class Domains4n6irCom(Stack):
                 domain_name = f'{token}.dkim.amazonses.com'
             )
 
+        _route53.TxtRecord(
+            self, 'amazonses-verification',
+            zone = hostzone,
+            record_name = '_amazonses.4n6ir.com',
+            values = [
+                '4lH87CWlgwBk5Y62tSv9/5F8iZD6xoC3kD2DkD1mPp4=',
+                '8HSobMcj7z22uIrFId9aF3UktT05KMoNvEiLV+Jhse4=',
+                'K+lCWyMbgakDZPF0jz9GyaOvW9uA/W33tjmXDtEHoGQ='
+            ],
+            ttl = Duration.minutes(300)
+        )
+
         dmarc = _route53.TxtRecord(
             self, 'dmarc',
             zone = hostzone,
