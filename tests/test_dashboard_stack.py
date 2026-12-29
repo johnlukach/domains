@@ -10,6 +10,29 @@ from domains.domains_4n6ircom import Domains4n6irCom
 
 
 class DashboardStackTest(unittest.TestCase):
+    def test_notify_ses_dkim_records(self):
+        app = App()
+        stack = Domains4n6irCom(
+            app, 'Test', env=Environment(account='123456789012', region='us-east-1')
+        )
+        template = Template.from_stack(stack)
+        for token in (
+            'rvrq3mguf735ez5llqupcwtpg6xvtp3s',
+            'pcwdvzu3mkcwtanmje7m2pewqwrkulcy',
+            'dcg7t4xjdogsl475ltru4xlcex5mgdgg',
+            '5yvnx2kfetjc2dmskkcijk5jsqmrhhpf',
+            'lrk7sfakh2jehrcbjvjrvoljdxdh3qq4',
+            'p7o7bz2rczvi5bzjwogkhlw6w27lfwbh',
+            'evck4pilv6op2u7ru344glgkulouz7ku',
+            'gijzx3ack6ih2lxujaowi2ga4llihds',
+            'scklm4kzfw6mffb2msot6tpwhzzfksh6',
+        ):
+            template.has_resource_properties('AWS::Route53::RecordSet', {
+                'Name': f'{token}._domainkey.4n6ir.com.',
+                'Type': 'CNAME',
+                'ResourceRecords': [f'{token}.dkim.amazonses.com'],
+            })
+
     def test_indicator_distribution_forwards_uncached_requests_to_lambda_url(self):
         app = App()
         stack = Domains4n6irCom(

@@ -109,6 +109,27 @@ class Domains4n6irCom(Stack):
             domain_name = 'sig1.dkim.4n6ir.com.at.icloudmailadmin.com'
         )
 
+        for token in (
+            # us-east-1
+            'rvrq3mguf735ez5llqupcwtpg6xvtp3s',
+            'pcwdvzu3mkcwtanmje7m2pewqwrkulcy',
+            'dcg7t4xjdogsl475ltru4xlcex5mgdgg',
+            # us-east-2
+            '5yvnx2kfetjc2dmskkcijk5jsqmrhhpf',
+            'lrk7sfakh2jehrcbjvjrvoljdxdh3qq4',
+            'p7o7bz2rczvi5bzjwogkhlw6w27lfwbh',
+            # us-west-2
+            'evck4pilv6op2u7ru344glgkulouz7ku',
+            'gijzx3ack6ih2lxujaowi2ga4llihds',
+            'scklm4kzfw6mffb2msot6tpwhzzfksh6',
+        ):
+            _route53.CnameRecord(
+                self, f'notify-dkim-{token}',
+                zone = hostzone,
+                record_name = f'{token}._domainkey',
+                domain_name = f'{token}.dkim.amazonses.com'
+            )
+
         dmarc = _route53.TxtRecord(
             self, 'dmarc',
             zone = hostzone,
