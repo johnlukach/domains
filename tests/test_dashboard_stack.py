@@ -24,7 +24,7 @@ class DashboardStackTest(unittest.TestCase):
             'lrk7sfakh2jehrcbjvjrvoljdxdh3qq4',
             'p7o7bz2rczvi5bzjwogkhlw6w27lfwbh',
             'evck4pilv6op2u7ru344glgkulouz7ku',
-            'gijzx3ack6ih2lxujaowi2ga4llihds',
+            'gijzx3ackj6ih2lxujaowi2ga4llihds',
             'scklm4kzfw6mffb2msot6tpwhzzfksh6',
         ):
             template.has_resource_properties('AWS::Route53::RecordSet', {
