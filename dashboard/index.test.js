@@ -264,36 +264,51 @@ test('shows consistent signed-out and signed-in pages with account links in the 
 });
 
 test('shows application tiles only for their respective groups', async () => {
-  for (const [groups, agent, beta, indicator] of [
-    [['Dashboard'], false, false, false],
-    [['Dashboard', 'Agent'], true, false, false],
-    [['Dashboard', 'Beta'], false, true, false],
-    [['Dashboard', 'Indicators'], false, false, false],
-    [['Dashboard', 'Indicator'], false, false, true],
-    [['Dashboard', 'Agent', 'Beta', 'Indicator'], true, true, true],
+  const apps = [
+    ['Agent', 'https://agent.4n6ir.com', '4n6ir Agent'],
+    ['Beta', 'https://beta.4n6ir.com', '4n6ir Beta'],
+    ['Certificate', 'https://cert.4n6ir.com', 'Certificate R&D'],
+    ['Indicator', 'https://ioc.4n6ir.com', 'Indicator R&D'],
+    ['Identity', 'https://iam.4n6ir.com', 'Manage IAM'],
+    ['Notification', 'https://alert.4n6ir.com', 'Monitor Alerts'],
+  ];
+  for (const groups of [
+    ['Dashboard'],
+    ['Dashboard', 'Agent'],
+    ['Dashboard', 'Beta'],
+    ['Dashboard', 'Indicators'],
+    ['Dashboard', 'Indicator'],
+    ['Dashboard', 'Certificate'],
+    ['Dashboard', 'Identity'],
+    ['Dashboard', 'Notification'],
+    ['Dashboard', 'Agent', 'Beta', 'Certificate', 'Indicator', 'Identity', 'Notification'],
   ]) {
     const f = fixture({ 'cognito:groups': groups });
     const signedOut = await f.handler(request());
-    assert.doesNotMatch(signedOut.body, /https:\/\/(agent|beta|ioc)\.4n6ir\.com/);
+    assert.doesNotMatch(signedOut.body, /https:\/\/(agent|beta|cert|ioc|iam|alert)\.4n6ir\.com/);
     const page = await f.handler(request('/', '4n6ir.com', await f.login()));
     assert.equal(page.status, '200');
-    assert.equal(page.body.includes('<a class="tile" href="https://agent.4n6ir.com" target="_blank" rel="noopener noreferrer">4n6ir Agent</a>'), agent);
-    assert.equal(page.body.includes('<a class="tile" href="https://beta.4n6ir.com" target="_blank" rel="noopener noreferrer">4n6ir Beta</a>'), beta);
-    assert.equal(page.body.includes('<a class="tile" href="https://ioc.4n6ir.com" target="_blank" rel="noopener noreferrer">Indicator R&D</a>'), indicator);
-    assert.equal(page.body.includes('No applications available.'), !agent && !beta && !indicator);
+    const appTiles = apps.filter(([group]) => groups.includes(group))
+      .map(([, url, label]) => `<a class="tile" href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`);
+    const renderedTiles = page.body.match(/<a class="tile" href="https:\/\/(?:agent|beta|cert|ioc|iam|alert)\.4n6ir\.com"[^>]*>[^<]+<\/a>/g) || [];
+    assert.deepEqual(renderedTiles, appTiles);
+    assert.equal(page.body.includes('No applications available.'), appTiles.length === 0);
   }
 });
 
 test('updates application tiles after refreshed group claims change', async () => {
-  const f = fixture({ 'cognito:groups': ['Dashboard', 'Agent', 'Beta', 'Indicator'] });
+  const f = fixture({ 'cognito:groups': ['Dashboard', 'Agent', 'Beta', 'Certificate', 'Indicator', 'Identity', 'Notification'] });
   const session = await f.login();
-  f.setClaims({ 'cognito:groups': ['Dashboard', 'Beta'] });
+  f.setClaims({ 'cognito:groups': ['Dashboard', 'Beta', 'Identity'] });
   f.advance(901000);
   const page = await f.handler(request('/', '4n6ir.com', session));
   assert.equal(page.status, '200');
   assert.doesNotMatch(page.body, /https:\/\/agent\.4n6ir\.com/);
+  assert.doesNotMatch(page.body, /https:\/\/cert\.4n6ir\.com/);
   assert.doesNotMatch(page.body, /https:\/\/ioc\.4n6ir\.com/);
+  assert.doesNotMatch(page.body, /https:\/\/alert\.4n6ir\.com/);
   assert.match(page.body, /href="https:\/\/beta\.4n6ir\.com" target="_blank" rel="noopener noreferrer">4n6ir Beta<\/a>/);
+  assert.match(page.body, /href="https:\/\/iam\.4n6ir\.com" target="_blank" rel="noopener noreferrer">Manage IAM<\/a>/);
 });
 
 test('requires Dashboard at sign-in and on every request, including refresh', async () => {
