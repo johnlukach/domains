@@ -17,6 +17,8 @@ from aws_cdk import (
 
 from constructs import Construct
 
+from domains.cloudfront_logging import add_cloudfront_access_logs
+
 class Domains4n6irCom(Stack):
 
     def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
@@ -323,6 +325,7 @@ class Domains4n6irCom(Stack):
             enable_ipv6 = True,
             certificate = acm
         )
+        add_cloudfront_access_logs(self, '4n6ircom-primary', distribution)
 
         cdndistribution = _cloudfront.Distribution(
             self, 'cdndistribution',
@@ -348,6 +351,7 @@ class Domains4n6irCom(Stack):
             enable_ipv6 = True,
             certificate = cdnacm
         )
+        add_cloudfront_access_logs(self, '4n6ircom-cdn', cdndistribution)
 
         iocoac = _cloudfront.CfnOriginAccessControl(
             self, 'iocoac',
@@ -385,6 +389,7 @@ class Domains4n6irCom(Stack):
             enable_ipv6 = True,
             certificate = iocacm
         )
+        add_cloudfront_access_logs(self, '4n6ircom-ioc', iocdistribution)
 
         iamcoac = _cloudfront.CfnOriginAccessControl(
             self, 'iamcoac',
@@ -422,6 +427,7 @@ class Domains4n6irCom(Stack):
             enable_ipv6 = True,
             certificate = iamacm
         )
+        add_cloudfront_access_logs(self, '4n6ircom-iam', iamdistribution)
 
         CfnOutput(self, 'IocDistributionArn', value = iocdistribution.distribution_arn)
         CfnOutput(self, 'IamDistributionArn', value = iamdistribution.distribution_arn)

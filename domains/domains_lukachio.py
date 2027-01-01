@@ -15,6 +15,8 @@ from aws_cdk import (
 
 from constructs import Construct
 
+from domains.cloudfront_logging import add_cloudfront_access_logs
+
 class DomainsLukachIo(Stack):
 
     def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
@@ -249,6 +251,7 @@ class DomainsLukachIo(Stack):
             enable_ipv6 = True,
             certificate = acm
         )
+        add_cloudfront_access_logs(self, 'lukachio-primary', distribution)
 
         cdndistribution = _cloudfront.Distribution(
             self, 'cdndistribution',
@@ -274,6 +277,7 @@ class DomainsLukachIo(Stack):
             enable_ipv6 = True,
             certificate = cdnacm
         )
+        add_cloudfront_access_logs(self, 'lukachio-cdn', cdndistribution)
 
     ### WEBSITE RECORDS ###
 

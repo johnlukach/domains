@@ -15,6 +15,8 @@ from aws_cdk import (
 
 from constructs import Construct
 
+from domains.cloudfront_logging import add_cloudfront_access_logs
+
 class DomainsLostMediumCom(Stack):
     
     def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
@@ -237,6 +239,7 @@ class DomainsLostMediumCom(Stack):
             enable_ipv6 = True,
             certificate = acm
         )
+        add_cloudfront_access_logs(self, 'lostmediumcom-primary', distribution)
 
         cdndistribution = _cloudfront.Distribution(
             self, 'cdndistribution',
@@ -262,6 +265,7 @@ class DomainsLostMediumCom(Stack):
             enable_ipv6 = True,
             certificate = cdnacm
         )
+        add_cloudfront_access_logs(self, 'lostmediumcom-cdn', cdndistribution)
 
     ### WEBSITE RECORDS ###
 

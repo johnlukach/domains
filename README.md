@@ -39,6 +39,7 @@ It provides secure, credential-free deployments, full DNS management, CloudFront
 
 ### 🌎 CloudFront CDN & Functions
 - CloudFront distributions serving every domain over **IPv4** and **IPv6** with **HTTP/2 + HTTP/3** and a **TLS 1.3** minimum security policy.
+- Standard CloudFront access logs delivered as JSON to CloudWatch Logs for every distribution, with **13 months of retention**. Logs exclude cookies and query strings.
 - `4n6ir.com` / `www.4n6ir.com` use Lambda@Edge and Cognito Managed Login at `auth.4n6ir.com` for a customer dashboard restricted to the `Dashboard` group.
 - `ioc.4n6ir.com` and `iam.4n6ir.com` use separate uncached CloudFront distributions, DNS-validated certificates, and Lambda origin access controls. Each application must authenticate users and enforce its own Cognito group membership; see the cross-account setup below.
 - CloudFront Functions for lightweight permanent (HTTP 301) redirects:
