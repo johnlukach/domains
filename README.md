@@ -41,7 +41,7 @@ It provides secure, credential-free deployments, full DNS management, CloudFront
 - CloudFront distributions serving every domain over **IPv4** and **IPv6** with **HTTP/2 + HTTP/3** and a **TLS 1.3** minimum security policy.
 - Standard CloudFront access logs delivered as JSON to CloudWatch Logs for every distribution, with **13 months of retention**. Logs exclude cookies and query strings.
 - `4n6ir.com` / `www.4n6ir.com` use Lambda@Edge and Cognito Managed Login at `auth.4n6ir.com` for a customer dashboard restricted to the `Dashboard` group.
-- `ioc.4n6ir.com` and `iam.4n6ir.com` use separate uncached CloudFront distributions, DNS-validated certificates, and Lambda origin access controls. Each application must authenticate users and enforce its own Cognito group membership; see the cross-account setup below.
+- `ioc.4n6ir.com`, `iam.4n6ir.com`, and `alert.4n6ir.com` use separate uncached CloudFront distributions, DNS-validated certificates, and Lambda origin access controls. Each application must authenticate users and enforce its own Cognito group membership; see the cross-account setup below.
 - CloudFront Functions for lightweight permanent (HTTP 301) redirects:
   - `lostmedium.com` / `www.lostmedium.com` → `https://github.com/lostmedium`
   - `lukach.io`, `lukach.net`, and `www` variants → `https://github.com/jblukach`
@@ -177,17 +177,18 @@ that version when a new one is deployed.
 
 ### Lambda origin access
 
-The IOC and IAM hostnames use Route 53 A and AAAA aliases to CloudFront. An
-existing CNAME for either hostname cannot coexist with those records. Before
+The IOC, IAM, and Alert hostnames use Route 53 A and AAAA aliases to CloudFront.
+An existing CNAME for any of these hostnames cannot coexist with those records. Before
 deploying, check who manages each CNAME and coordinate its removal: if
 CloudFormation manages it, first deploy a version of that stack without the
 CNAME; otherwise, remove it through its current owner. Then deploy the aliases.
 DNS service may be interrupted during the cutover, and cached CNAME answers may
 persist until their TTL expires.
 
-The IOC and IAM distributions sign requests to their Lambda function URLs using
-CloudFront origin access control (OAC). Their configured origin response
-timeouts are 120 seconds, and both distributions have caching disabled.
+The IOC, IAM, and Alert distributions sign requests to their Lambda function URLs using
+CloudFront origin access control (OAC). The IOC origin response timeout is 120
+seconds; IAM and Alert use CloudFront's 30-second default. All distributions have
+caching disabled.
 The Lambdas' own timeouts also need to allow the intended execution time.
 Cookies, query strings, and viewer headers other than `Host` are forwarded, but
 OAC replaces the viewer's `Authorization` header with its own signature.
@@ -195,7 +196,9 @@ OAC replaces the viewer's `Authorization` header with its own signature.
 Each Lambda account must grant the CloudFront service principal
 `cloudfront.amazonaws.com` both `lambda:InvokeFunctionUrl` and
 `lambda:InvokeFunction`, scoped by `AWS:SourceArn` to the distribution ARN
-in the corresponding `IocDistributionArn` or `IamDistributionArn` stack output.
+in the corresponding `IocDistributionArn`, `IamDistributionArn`, or
+`AlertDistributionArn` stack output. Alert's permissions must be updated in
+the notify account.
 Then set each function URL's auth type to `AWS_IAM` and remove any unnecessary
 direct-invocation permissions. Until the Lambda account makes these changes,
 the URL is not protected by OAC and may remain publicly accessible. Coordinate

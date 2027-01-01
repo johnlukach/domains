@@ -203,6 +203,12 @@ class Domains4n6irCom(Stack):
             validation = _acm.CertificateValidation.from_dns(hostzone)
         )
 
+        alertacm = _acm.Certificate(
+            self, 'alertacm',
+            domain_name = 'alert.4n6ir.com',
+            validation = _acm.CertificateValidation.from_dns(hostzone)
+        )
+
     ### S3 BUCKET ###
 
         bucket = _s3.Bucket(
@@ -408,7 +414,6 @@ class Domains4n6irCom(Stack):
                 origin = _origins.HttpOrigin(
                     'ng4prncgwsanmgifwyhrjs7kxe0yhtnr.lambda-url.us-east-2.on.aws',
                     protocol_policy = _cloudfront.OriginProtocolPolicy.HTTPS_ONLY,
-                    read_timeout = Duration.seconds(120),
                     origin_access_control_id = iamcoac.attr_id
                 ),
                 viewer_protocol_policy = _cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
@@ -429,8 +434,46 @@ class Domains4n6irCom(Stack):
         )
         add_cloudfront_access_logs(self, '4n6ircom-iam', iamdistribution)
 
+        alertoac = _cloudfront.CfnOriginAccessControl(
+            self, 'alertoac',
+            origin_access_control_config = _cloudfront.CfnOriginAccessControl.OriginAccessControlConfigProperty(
+                name = 'alert-4n6ir-com',
+                origin_access_control_origin_type = 'lambda',
+                signing_behavior = 'always',
+                signing_protocol = 'sigv4'
+            )
+        )
+
+        alertdistribution = _cloudfront.Distribution(
+            self, 'alertdistribution',
+            comment = 'alert.4n6ir.com',
+            default_behavior = _cloudfront.BehaviorOptions(
+                origin = _origins.HttpOrigin(
+                    '3nueyl7xij3mw77lgniilxwrti0uedlx.lambda-url.us-east-2.on.aws',
+                    protocol_policy = _cloudfront.OriginProtocolPolicy.HTTPS_ONLY,
+                    origin_access_control_id = alertoac.attr_id
+                ),
+                viewer_protocol_policy = _cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+                cache_policy = _cloudfront.CachePolicy.CACHING_DISABLED,
+                origin_request_policy = _cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+                allowed_methods = _cloudfront.AllowedMethods.ALLOW_ALL
+            ),
+            domain_names = ['alert.4n6ir.com'],
+            error_responses = [
+                _cloudfront.ErrorResponse(http_status = status, ttl = Duration.seconds(0))
+                for status in [400, 403, 404, 405, 414, 416, 500, 501, 502, 503, 504]
+            ],
+            minimum_protocol_version = _cloudfront.SecurityPolicyProtocol.TLS_V1_3_2025,
+            price_class = _cloudfront.PriceClass.PRICE_CLASS_ALL,
+            http_version = _cloudfront.HttpVersion.HTTP2_AND_3,
+            enable_ipv6 = True,
+            certificate = alertacm
+        )
+        add_cloudfront_access_logs(self, '4n6ircom-alert', alertdistribution)
+
         CfnOutput(self, 'IocDistributionArn', value = iocdistribution.distribution_arn)
         CfnOutput(self, 'IamDistributionArn', value = iamdistribution.distribution_arn)
+        CfnOutput(self, 'AlertDistributionArn', value = alertdistribution.distribution_arn)
 
     ### WEBSITE RECORDS ###
 
@@ -460,6 +503,13 @@ class Domains4n6irCom(Stack):
             zone = hostzone,
             record_name = 'iam.4n6ir.com',
             target = _route53.RecordTarget.from_alias(_targets.CloudFrontTarget(iamdistribution))
+        )
+
+        alert = _route53.ARecord(
+            self, 'alert',
+            zone = hostzone,
+            record_name = 'alert.4n6ir.com',
+            target = _route53.RecordTarget.from_alias(_targets.CloudFrontTarget(alertdistribution))
         )
 
         www = _route53.ARecord(
@@ -495,6 +545,13 @@ class Domains4n6irCom(Stack):
             zone = hostzone,
             record_name = 'iam.4n6ir.com',
             target = _route53.RecordTarget.from_alias(_targets.CloudFrontTarget(iamdistribution))
+        )
+
+        alertaaa = _route53.AaaaRecord(
+            self, 'alertaaa',
+            zone = hostzone,
+            record_name = 'alert.4n6ir.com',
+            target = _route53.RecordTarget.from_alias(_targets.CloudFrontTarget(alertdistribution))
         )
 
         wwwaaa = _route53.AaaaRecord(

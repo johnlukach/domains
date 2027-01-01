@@ -42,7 +42,7 @@ ACCESS_LOG_FIELDS = [
 class CloudFrontLoggingTest(unittest.TestCase):
     def test_all_distributions_deliver_selected_fields_to_13_month_log_groups(self):
         stacks = [
-            (Domains4n6irCom, 'Domains4n6irCom', 4),
+            (Domains4n6irCom, 'Domains4n6irCom', 5),
             (DomainsLostMediumCom, 'DomainsLostMediumCom', 2),
             (DomainsLukachIo, 'DomainsLukachIo', 2),
             (DomainsLukachNet, 'DomainsLukachNet', 2),

@@ -58,7 +58,7 @@ class DashboardStackTest(unittest.TestCase):
                 'SigningProtocol': 'sigv4',
             })},
         })
-        self.assertEqual(len(controls), 2)
+        self.assertEqual(len(controls), 3)
         control_id = next(
             resource_id for resource_id, control in controls.items()
             if control['Properties']['OriginAccessControlConfig']['Name'] == 'ioc-4n6ir-com'
@@ -113,7 +113,7 @@ class DashboardStackTest(unittest.TestCase):
         self.assertEqual(config['Origins'][0]['DomainName'],
                          'ng4prncgwsanmgifwyhrjs7kxe0yhtnr.lambda-url.us-east-2.on.aws')
         self.assertEqual(config['Origins'][0]['CustomOriginConfig']['OriginProtocolPolicy'], 'https-only')
-        self.assertEqual(config['Origins'][0]['CustomOriginConfig']['OriginReadTimeout'], 120)
+        self.assertNotIn('OriginReadTimeout', config['Origins'][0]['CustomOriginConfig'])
         controls = template.find_resources('AWS::CloudFront::OriginAccessControl', {
             'Properties': {'OriginAccessControlConfig': Match.object_like({
                 'OriginAccessControlOriginType': 'lambda',
@@ -121,7 +121,7 @@ class DashboardStackTest(unittest.TestCase):
                 'SigningProtocol': 'sigv4',
             })},
         })
-        self.assertEqual(len(controls), 2)
+        self.assertEqual(len(controls), 3)
         control_id = next(
             resource_id for resource_id, control in controls.items()
             if control['Properties']['OriginAccessControlConfig']['Name'] == 'iam-4n6ir-com'
@@ -154,6 +154,78 @@ class DashboardStackTest(unittest.TestCase):
             })
         template.has_output('IamDistributionArn', {
             'Value': Match.any_value(),
+        })
+
+    def test_alert_distribution_matches_iam_and_targets_notify_lambda(self):
+        app = App()
+        stack = Domains4n6irCom(
+            app, 'Test', env=Environment(account='123456789012', region='us-east-1')
+        )
+        template = Template.from_stack(stack)
+        distributions = template.find_resources('AWS::CloudFront::Distribution')
+        by_alias = {
+            distribution['Properties']['DistributionConfig']['Aliases'][0]: (resource_id, distribution)
+            for resource_id, distribution in distributions.items()
+        }
+        alert_id, alert = by_alias['alert.4n6ir.com']
+        _, iam = by_alias['iam.4n6ir.com']
+        alert_config = alert['Properties']['DistributionConfig']
+        iam_config = iam['Properties']['DistributionConfig']
+        origin = alert_config['Origins'][0]
+        self.assertEqual(origin['DomainName'],
+                         '3nueyl7xij3mw77lgniilxwrti0uedlx.lambda-url.us-east-2.on.aws')
+        self.assertEqual(origin['CustomOriginConfig'], iam_config['Origins'][0]['CustomOriginConfig'])
+        self.assertNotIn('OriginReadTimeout', origin['CustomOriginConfig'])
+        controls = template.find_resources('AWS::CloudFront::OriginAccessControl', {
+            'Properties': {'OriginAccessControlConfig': {
+                'Name': 'alert-4n6ir-com',
+                'OriginAccessControlOriginType': 'lambda',
+                'SigningBehavior': 'always',
+                'SigningProtocol': 'sigv4',
+            }},
+        })
+        self.assertEqual(len(controls), 1)
+        control_id = next(iter(controls))
+        self.assertEqual(origin['OriginAccessControlId'], {'Fn::GetAtt': [control_id, 'Id']})
+        alert_behavior = dict(alert_config['DefaultCacheBehavior'])
+        iam_behavior = dict(iam_config['DefaultCacheBehavior'])
+        self.assertEqual(alert_behavior.pop('TargetOriginId'), origin['Id'])
+        iam_behavior.pop('TargetOriginId')
+        self.assertEqual(alert_behavior, iam_behavior)
+        for key in ['CustomErrorResponses', 'HttpVersion', 'IPV6Enabled', 'PriceClass']:
+            self.assertEqual(alert_config[key], iam_config[key])
+        self.assertEqual(alert_config['ViewerCertificate']['MinimumProtocolVersion'],
+                         iam_config['ViewerCertificate']['MinimumProtocolVersion'])
+        certificates = template.find_resources('AWS::CertificateManager::Certificate', {
+            'Properties': Match.object_like({
+                'DomainName': 'alert.4n6ir.com',
+                'ValidationMethod': 'DNS',
+            }),
+        })
+        self.assertEqual(len(certificates), 1)
+        self.assertEqual(alert_config['ViewerCertificate']['AcmCertificateArn'],
+                         {'Ref': next(iter(certificates))})
+        for record_type in ['A', 'AAAA']:
+            template.has_resource_properties('AWS::Route53::RecordSet', {
+                'Name': 'alert.4n6ir.com.',
+                'Type': record_type,
+                'AliasTarget': {
+                    'DNSName': {'Fn::GetAtt': [alert_id, 'DomainName']},
+                    'HostedZoneId': Match.any_value(),
+                },
+            })
+        self.assertEqual(template.find_resources('AWS::Route53::RecordSet', {
+            'Properties': Match.object_like({'Name': 'alert.4n6ir.com.', 'Type': 'CNAME'}),
+        }), {})
+        template.has_output('AlertDistributionArn', {
+            'Value': {'Fn::Join': ['', [
+                'arn:', {'Ref': 'AWS::Partition'}, ':cloudfront::123456789012:distribution/',
+                {'Ref': alert_id},
+            ]]},
+        })
+        template.has_resource_properties('AWS::Logs::LogGroup', {
+            'LogGroupName': '/aws/vendedlogs/cloudfront/4n6ircom-alert',
+            'RetentionInDays': 400,
         })
 
     def test_dashboard_uses_uncached_viewer_request_lambda(self):
